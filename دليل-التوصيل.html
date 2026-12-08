@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>توصيل الوسادة الذكية — طرف كل سلك</title>
+  <style>
+    body { font-family: "Segoe UI", Tahoma, sans-serif; background: #f4f6f8; color: #1a1a1a; margin: 0; padding: 24px; }
+    h1, h2 { text-align: center; }
+    .note { max-width: 900px; margin: 0 auto 24px; background: #fff3cd; padding: 14px 18px; border-radius: 10px; }
+    table { width: min(980px, 100%); margin: 0 auto 32px; border-collapse: collapse; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+    th, td { border: 1px solid #ddd; padding: 10px 12px; text-align: right; }
+    th { background: #0b3d5c; color: #fff; }
+    tr:nth-child(even) { background: #f7fbff; }
+    .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-left: 6px; vertical-align: middle; }
+    .from, .to { font-weight: 700; direction: ltr; text-align: left; font-family: Consolas, monospace; }
+    .step { max-width: 900px; margin: 12px auto; background: #fff; padding: 14px 18px; border-radius: 10px; border-right: 8px solid #0b3d5c; }
+    .step b { color: #0b3d5c; }
+    svg { display: block; margin: 20px auto; background: #fff; border-radius: 12px; max-width: 100%; }
+    .ok { color: #0a7a32; }
+  </style>
+</head>
+<body>
+  <h1>طرف كل سلك — وين يتركب</h1>
+  <p class="note">
+    البرد بورد الصغير فيه صفوف من <b>1 إلى 30</b> وأعمدة <b>a b c d e</b> ثم فراغ ثم <b>f g h i j</b>.
+    الخط الأحمر <b>+</b> كله نفس النقطة (5 فولت). الخط الأزرق <b>−</b> كله أرضي.
+    الصف الواحد (مثلاً كل ثقوب الصف 27 في a–e) متصلة مع بعض.
+  </p>
+
+  <h2>1) رتّب القطع على البرد بورد أولاً</h2>
+  <table>
+    <tr><th>القطعة</th><th>الثقوب بالضبط</th></tr>
+    <tr><td>محرك الاهتزاز</td><td class="from">الطرف الأحمر في d5 — الطرف الأسود في c5</td></tr>
+    <tr><td>ترانزستور NPN (انقله عن خط +)</td><td class="from">ثلاث أرجل في f2 و g2 و h2<br>يسار f2 = Collector — وسط g2 = Base — يمين h2 = Emitter</td></tr>
+    <tr><td>مقاومة 1kΩ</td><td class="from">من e16 إلى g16</td></tr>
+    <tr><td>الجرس Piezo</td><td class="from">رجل + في i9 — رجل − في i15</td></tr>
+    <tr><td>المقاومة المتغيرة اليسرى (ذراع أيسر)</td><td class="from">ثلاث أرجل على الصف 27: a27 و b27 و c27<br>a يسار — b وسط (المؤشر) — c يمين</td></tr>
+    <tr><td>المقاومة المتغيرة اليمنى (ذراع أيمن)</td><td class="from">ثلاث أرجل على الصف 27: h27 و i27 و j27<br>h يسار — i وسط — j يمين</td></tr>
+    <tr><td>الدايود</td><td class="from">من d6 إلى f6 والخط الفضي (الكاثود) عند d6 نحو 5V</td></tr>
+  </table>
+
+  <h2>2) الأسلاك — طرف أول وطرف ثاني</h2>
+  <table>
+    <tr>
+      <th>#</th><th>اللون</th><th>الطرف الأول (من)</th><th>الطرف الثاني (إلى)</th><th>ليش</th>
+    </tr>
+    <tr>
+      <td>1</td><td><span class="dot" style="background:#e53935"></span>أحمر</td>
+      <td class="from">Arduino 5V</td>
+      <td class="to">خط + الصف 10 (يسار البرد بورد)</td>
+      <td>تغذية 5 فولت</td>
+    </tr>
+    <tr>
+      <td>2</td><td><span class="dot" style="background:#111"></span>أسود</td>
+      <td class="from">Arduino GND</td>
+      <td class="to">خط − الصف 10 (يسار البرد بورد)</td>
+      <td>أرضي</td>
+    </tr>
+    <tr>
+      <td>3</td><td><span class="dot" style="background:#e53935"></span>أحمر</td>
+      <td class="from">خط + يسار صف 1</td>
+      <td class="to">خط + يمين صف 1</td>
+      <td>نفس 5V للجهتين</td>
+    </tr>
+    <tr>
+      <td>4</td><td><span class="dot" style="background:#111"></span>أسود</td>
+      <td class="from">خط − يسار صف 1</td>
+      <td class="to">خط − يمين صف 1</td>
+      <td>نفس الأرضي للجهتين</td>
+    </tr>
+    <tr>
+      <td>5</td><td><span class="dot" style="background:#e53935"></span>أحمر قصير</td>
+      <td class="from">a27 (رجل يسار البوت اليسرى)</td>
+      <td class="to">خط + صف 27</td>
+      <td>5V للمقاومة اليسرى</td>
+    </tr>
+    <tr>
+      <td>6</td><td><span class="dot" style="background:#111"></span>أسود قصير</td>
+      <td class="from">c27 (رجل يمين البوت اليسرى)</td>
+      <td class="to">خط − صف 27</td>
+      <td>أرضي المقاومة اليسرى</td>
+    </tr>
+    <tr>
+      <td>7</td><td><span class="dot" style="background:#43a047"></span>أخضر</td>
+      <td class="from">Arduino A0</td>
+      <td class="to">b27 (الرجل الوسطى — المؤشر)</td>
+      <td>قراءة ضغط الذراع الأيسر</td>
+    </tr>
+    <tr>
+      <td>8</td><td><span class="dot" style="background:#e53935"></span>أحمر قصير</td>
+      <td class="from">h27 (رجل يسار البوت اليمنى)</td>
+      <td class="to">خط + يمين صف 27</td>
+      <td>5V للمقاومة اليمنى</td>
+    </tr>
+    <tr>
+      <td>9</td><td><span class="dot" style="background:#111"></span>أسود قصير</td>
+      <td class="from">j27 (رجل يمين البوت اليمنى)</td>
+      <td class="to">خط − يمين صف 27</td>
+      <td>أرضي المقاومة اليمنى</td>
+    </tr>
+    <tr>
+      <td>10</td><td><span class="dot" style="background:#1e88e5"></span>أزرق</td>
+      <td class="from">Arduino A1</td>
+      <td class="to">i27 (الرجل الوسطى)</td>
+      <td>قراءة ضغط الذراع الأيمن</td>
+    </tr>
+    <tr>
+      <td>11</td><td><span class="dot" style="background:#fb8c00"></span>برتقالي</td>
+      <td class="from">Arduino دبوس 8</td>
+      <td class="to">i9 (رجل + للجرس)</td>
+      <td>صوت التنبيه</td>
+    </tr>
+    <tr>
+      <td>12</td><td><span class="dot" style="background:#111"></span>أسود</td>
+      <td class="from">i15 (رجل − للجرس)</td>
+      <td class="to">خط − يمين صف 15</td>
+      <td>أرضي الجرس</td>
+    </tr>
+    <tr>
+      <td>13</td><td><span class="dot" style="background:#fdd835"></span>أصفر</td>
+      <td class="from">Arduino دبوس 9</td>
+      <td class="to">e16 (طرف مقاومة 1k)</td>
+      <td>تشغيل الترانزستور</td>
+    </tr>
+    <tr>
+      <td>14</td><td><span class="dot" style="background:#e53935"></span>أحمر</td>
+      <td class="from">d5 (طرف المحرك الأحمر)</td>
+      <td class="to">خط + صف 5</td>
+      <td>تغذية المحرك</td>
+    </tr>
+    <tr>
+      <td>15</td><td><span class="dot" style="background:#111"></span>أسود</td>
+      <td class="from">c5 (طرف المحرك الأسود)</td>
+      <td class="to">f2 (Collector الترانزستور)</td>
+      <td>المحرك يشتغل عبر الترانزستور</td>
+    </tr>
+    <tr>
+      <td>16</td><td><span class="dot" style="background:#111"></span>أسود قصير</td>
+      <td class="from">h2 (Emitter)</td>
+      <td class="to">خط − يمين صف 2</td>
+      <td>أرضي الترانزستور</td>
+    </tr>
+  </table>
+
+  <p class="note">
+    مقاومة 1k نفسها توصل <b>e16</b> بـ <b>g16</b>. صف 16 عمود g متصل مع رجل Base في <b>g2</b>؟ لا — g16 و g2 ليسا نفس الصف.
+    لذلك أضف سلكًا قصيرًا إضافيًا:
+  </p>
+  <table>
+    <tr><th>#</th><th>اللون</th><th>من</th><th>إلى</th><th>ليش</th></tr>
+    <tr>
+      <td>17</td><td><span class="dot" style="background:#8e24aa"></span>بنفسجي قصير</td>
+      <td class="from">g16 (طرف المقاومة الثاني)</td>
+      <td class="to">g2 (Base الترانزستور)</td>
+      <td>من D9 عبر 1k إلى القاعدة</td>
+    </tr>
+    <tr>
+      <td>18</td><td><span class="dot" style="background:#6d4c41"></span>الدايود</td>
+      <td class="from">d6 (الخط الفضي نحو 5V مع d5)</td>
+      <td class="to">f6 ثم سلك إلى f2</td>
+      <td>حماية من رجوع الجهد. الأسهل: ضع الدايود مباشرة بين نفس نقطتي المحرك: كاثود على d5 وأنود على c5</td>
+    </tr>
+  </table>
+
+  <h2>أسهل وضع للدايود</h2>
+  <div class="step">ضع الدايود <b>عكس المحرك</b>: الرجل التي فيها الخط الفضي في <span class="from">d5</span> مع طرف المحرك الأحمر، والرجل الثانية في <span class="from">c5</span> مع طرف المحرك الأسود.</div>
+
+  <h2>دبوس Arduino من فوق لتحت (جهة البرد بورد)</h2>
+  <div class="step">Analog: A5 A4 A3 A2 <b>A1</b> <b>A0</b> ثم Power: Vin GND GND <b>5V</b> 3.3V RESET IOREF</div>
+  <div class="step">Digital من الجهة الثانية فوق: 13 12 11 10 <b>9</b> <b>8</b> 7 6 5 4 3 2 1 0</div>
+
+  <h2>كيف تختبر أن السلك انغرز</h2>
+  <div class="step">في Tinkercad لما تضغط على الثقب يظهر اسمه (مثل <b>5V</b> أو صف وعمود). لا تفلّت إلا بعد ما تشوف الشرارة البرتقالية على الثقب الثاني.</div>
+</body>
+</html>

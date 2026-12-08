@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>محاكي الوسادة الذكية — Arduino</title>
+  <style>
+    :root {
+      --bg: #0e141b; --panel: #17202a; --line: #2c3b4c;
+      --text: #e8eef4; --muted: #93a4b5; --orange: #fb8c00;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", Tahoma, sans-serif; background: var(--bg); color: var(--text); }
+    header {
+      padding: 16px 22px; border-bottom: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: 20px; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .btns { display: flex; gap: 8px; }
+    button { border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+    #run { background: #1f8a4c; color: #fff; }
+    #run.on { background: #c0392b; }
+    #reset { background: #34495e; color: #fff; }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.75fr);
+      gap: 16px; padding: 16px;
+    }
+    @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+    .circuit {
+      position: relative;
+      background: #f4f5f6;
+      border-radius: 12px;
+      overflow: hidden;
+      direction: ltr;
+    }
+    .circuit img {
+      width: 100%;
+      height: auto;
+      display: block;
+      image-rendering: auto;
+    }
+    .lcd {
+      position: absolute;
+      left: 62.17%;
+      top: 52.44%;
+      width: 17.15%;
+      height: 9.92%;
+      background: #1c2946;
+      color: #7ee0c8;
+      font-family: "Lucida Console", "Courier New", monospace;
+      font-size: clamp(8px, 1.15vw, 15px);
+      line-height: 1.25;
+      padding: 1.2% 2%;
+      white-space: pre;
+      letter-spacing: 0.04em;
+      overflow: hidden;
+    }
+    .glow {
+      position: absolute;
+      left: 54.03%;
+      top: 50.47%;
+      width: 9.2%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(251,140,0,.55) 0%, rgba(251,140,0,0) 70%);
+      opacity: 0;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+    .glow.on { opacity: 1; }
+    .status { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .kpi { background: #101820; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+    .kpi span { display: block; color: var(--muted); font-size: 12px; }
+    .kpi b { font-size: 22px; }
+    .alert-on { color: var(--orange); }
+    .sliders label { display: block; margin: 12px 0 6px; color: var(--muted); }
+    input[type="range"] { width: 100%; }
+    #serial {
+      height: 220px; background: #0b0f13; color: #9cff9c; font-family: Consolas, monospace;
+      font-size: 13px; padding: 10px; overflow: auto; border-radius: 8px; white-space: pre;
+      direction: ltr; text-align: left;
+    }
+    .legend { font-size: 13px; color: var(--muted); line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>محاكي الوسادة الذكية لليدين والذراعين</h1>
+      <p>التصميم النهائي من Tinkercad كما هو، مع شاشة LCD I2C</p>
+    </div>
+    <div class="btns">
+      <button id="run">تشغيل المحاكاة</button>
+      <button id="reset">إعادة</button>
+    </div>
+  </header>
+  <main>
+    <section class="card">
+      <div class="circuit">
+        <img src="assets/tinkercad-final.png" alt="دائرة Tinkercad النهائية" width="1528" height="635" />
+        <div class="lcd" id="lcd">L:  80  R:  60
+IDLE  0.0s</div>
+        <div class="glow" id="buzzGlow"></div>
+      </div>
+      <p class="legend">
+        الصورة هي تصدير دائرتك من Tinkercad بجودتها الأصلية. لا أسلاك مرسومة فوقها.
+        أحمر 5V · أسود GND · أخضر A0 · أزرق A1 · برتقالي D8 · أصفر D9 · بنفسجي/سماوي LCD (A4/A5)
+      </p>
+    </section>
+    <aside>
+      <div class="card status">
+        <div class="kpi"><span>ضغط أيسر A0</span><b id="vL">80</b></div>
+        <div class="kpi"><span>ضغط أيمن A1</span><b id="vR">60</b></div>
+        <div class="kpi"><span>مدة الاستناد</span><b id="vT">0.0 ث</b></div>
+        <div class="kpi"><span>التنبيه</span><b id="vA">إيقاف</b></div>
+      </div>
+      <div class="card sliders">
+        <label>Potentiometer أيسر — <b id="sL">80</b>/1023</label>
+        <input id="left" type="range" min="0" max="1023" value="80" />
+        <label>Potentiometer أيمن — <b id="sR">60</b>/1023</label>
+        <input id="right" type="range" min="0" max="1023" value="60" />
+        <p class="legend">فوق 400 يبدأ التوقيت. بعد 8 ثوانٍ يضيء الجرس ويهتز المحرك، وتظهر ALERT على الشاشة.</p>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between"><b>Serial Monitor 9600</b><span class="legend" id="simState">متوقف</span></div>
+        <div id="serial">اضغط تشغيل المحاكاة</div>
+      </div>
+    </aside>
+  </main>
+  <script>
+    const PRESSURE_THRESHOLD = 400, REST_LIMIT_MS = 8000, ALERT_ON_MS = 400, ALERT_OFF_MS = 800;
+    const leftEl = document.getElementById("left");
+    const rightEl = document.getElementById("right");
+    const serialEl = document.getElementById("serial");
+    const runBtn = document.getElementById("run");
+    const lcdEl = document.getElementById("lcd");
+    let running = false, startMs = 0, restStartMs = 0, resting = false;
+    let alertPhaseOn = false, alertPhaseStart = 0, lastPrint = 0, timer = null, audio = null, osc = null;
+
+    function analog(el) { return Number(el.value); }
+    function pad4(n) { return String(n).padStart(4, " "); }
+    function lcdText(left, right, restMs, alert) {
+      const s = (restMs / 1000).toFixed(1);
+      const line2 = alert ? ("ALERT " + s + "s") : restMs > 0 ? ("REST  " + s + "s") : "IDLE  0.0s";
+      lcdEl.textContent = "L:" + pad4(left) + " R:" + pad4(right) + "\n" + line2;
+    }
+    function logLine(s) {
+      serialEl.textContent += s + "\n";
+      serialEl.scrollTop = serialEl.scrollHeight;
+    }
+    function ensureAudio() {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+    }
+    function startAlert() {
+      document.getElementById("buzzGlow").classList.add("on");
+      document.getElementById("vA").textContent = "تشغيل";
+      document.getElementById("vA").className = "alert-on";
+      ensureAudio();
+      if (!osc) {
+        osc = audio.createOscillator();
+        const g = audio.createGain();
+        osc.frequency.value = 880; g.gain.value = 0.04;
+        osc.connect(g); g.connect(audio.destination); osc.start();
+      }
+    }
+    function stopAlert() {
+      document.getElementById("buzzGlow").classList.remove("on");
+      document.getElementById("vA").textContent = "إيقاف";
+      document.getElementById("vA").className = "";
+      if (osc) { try { osc.stop(); } catch (e) {} osc = null; }
+      alertPhaseOn = false; alertPhaseStart = 0;
+    }
+    function nowMs() { return performance.now() - startMs; }
+
+    function tick() {
+      const left = analog(leftEl), right = analog(rightEl);
+      const pressureNow = left >= PRESSURE_THRESHOLD || right >= PRESSURE_THRESHOLD;
+      const now = nowMs();
+      let restMs = 0, alert = false;
+      if (pressureNow) {
+        if (!resting) { resting = true; restStartMs = now; }
+        restMs = now - restStartMs;
+        alert = restMs >= REST_LIMIT_MS;
+      } else { resting = false; restMs = 0; alert = false; stopAlert(); }
+      if (alert) {
+        if (alertPhaseStart === 0) { alertPhaseStart = now; alertPhaseOn = true; startAlert(); }
+        const phaseLen = alertPhaseOn ? ALERT_ON_MS : ALERT_OFF_MS;
+        if (now - alertPhaseStart >= phaseLen) {
+          alertPhaseStart = now; alertPhaseOn = !alertPhaseOn;
+          if (alertPhaseOn) startAlert();
+          else {
+            document.getElementById("buzzGlow").classList.remove("on");
+            if (osc) { try { osc.stop(); } catch (e) {} osc = null; }
+          }
+        }
+      }
+      document.getElementById("vL").textContent = left;
+      document.getElementById("vR").textContent = right;
+      document.getElementById("vT").textContent = (restMs / 1000).toFixed(1) + " ث";
+      document.getElementById("sL").textContent = left;
+      document.getElementById("sR").textContent = right;
+      lcdText(left, right, restMs, alert);
+      if (now - lastPrint >= 250) {
+        lastPrint = now;
+        logLine(left + "," + right + "," + (resting ? 1 : 0) + "," + (restMs / 1000).toFixed(1) + "," + (alert ? 1 : 0));
+      }
+    }
+
+    function start() {
+      if (running) {
+        running = false; clearInterval(timer); stopAlert();
+        runBtn.textContent = "تشغيل المحاكاة"; runBtn.classList.remove("on");
+        document.getElementById("simState").textContent = "متوقف"; return;
+      }
+      ensureAudio();
+      running = true; startMs = performance.now(); restStartMs = 0; resting = false; lastPrint = 0;
+      serialEl.textContent = "Smart Arm Pad - Simulation Ready\nLeft,Right,Resting,Seconds,Alert\n";
+      runBtn.textContent = "إيقاف"; runBtn.classList.add("on");
+      document.getElementById("simState").textContent = "يعمل";
+      timer = setInterval(tick, 40);
+    }
+    function reset() {
+      running = false; clearInterval(timer); stopAlert();
+      leftEl.value = 80; rightEl.value = 60;
+      ["vL","sL"].forEach(function (id) { document.getElementById(id).textContent = "80"; });
+      ["vR","sR"].forEach(function (id) { document.getElementById(id).textContent = "60"; });
+      document.getElementById("vT").textContent = "0.0 ث";
+      lcdText(80, 60, 0, false);
+      serialEl.textContent = "اضغط تشغيل المحاكاة";
+      runBtn.textContent = "تشغيل المحاكاة"; runBtn.classList.remove("on");
+      document.getElementById("simState").textContent = "متوقف";
+    }
+    leftEl.addEventListener("input", function () {
+      document.getElementById("sL").textContent = leftEl.value;
+      document.getElementById("vL").textContent = leftEl.value;
+      lcdText(analog(leftEl), analog(rightEl), 0, false);
+    });
+    rightEl.addEventListener("input", function () {
+      document.getElementById("sR").textContent = rightEl.value;
+      document.getElementById("vR").textContent = rightEl.value;
+      lcdText(analog(leftEl), analog(rightEl), 0, false);
+    });
+    document.getElementById("run").addEventListener("click", start);
+    document.getElementById("reset").addEventListener("click", reset);
+  </script>
+</body>
+</html>
